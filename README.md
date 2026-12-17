@@ -233,8 +233,10 @@ Navigate to [http://localhost:3000](http://localhost:3000).
 
 InboxIQ uses a fault-tolerant multi-stage scheduling system to ensure every eligible user receives their briefing on time:
 
-1. **Hourly Cron Trigger (`vercel.json`)**:
-   Runs every hour (`0 * * * *`) hitting `/api/cron/dispatch`.
+1. **Scheduled Cron Trigger (`vercel.json` + Supabase `pg_cron`)**:
+   - `vercel.json` defines a daily midnight UTC fallback (`0 0 * * *`) to comply with Vercel Hobby plan limits.
+   - Production cadence is driven by Supabase `pg_cron` (`*/15 * * * *`), calling `/api/cron/dispatch` every 15 minutes with `CRON_SECRET` authentication.
+   - Email synthesis and delivery run directly inside the built-in **Native Intelligence Engine** (`lib/n8n/native-engine.js`) with zero external n8n dependency (external n8n remains in standby and is only invoked if `ENABLE_EXTERNAL_N8N=true`).
 2. **Eligibility Filtering**:
    - Matches active subscribers and users currently in their **3-Day Free Trial**.
    - Validates user local timezone and matches preferred delivery hour (`currentTime >= scheduledTime`).

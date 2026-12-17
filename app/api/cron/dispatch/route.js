@@ -376,19 +376,21 @@ export async function GET(req) {
       gmailMap.set(g.user_id, list);
     }
 
-    // 5. Pre-warm n8n Cloud engine (wakes up hibernating cloud containers before batch webhooks hit)
-    let rawN8nBase = (process.env.N8N_BASE_URL || 'https://axiarahub3.app.n8n.cloud').trim().replace(/\/+$/, '');
-    if (rawN8nBase.includes('sahilcompany.app.n8n.cloud') || rawN8nBase === 'https://axiaracompany.app.n8n.cloud' || rawN8nBase === 'https://axiaracompany2.app.n8n.cloud' || rawN8nBase === 'https://axiaracompany3.app.n8n.cloud') {
-      rawN8nBase = 'https://axiarahub3.app.n8n.cloud';
-    }
-    let n8nBase = rawN8nBase;
-    try {
-      n8nBase = new URL(rawN8nBase.startsWith('http') ? rawN8nBase : `https://${rawN8nBase}`).origin;
-    } catch {}
-    try {
-      fetch(n8nBase, { signal: AbortSignal.timeout(4000) }).catch(() => {});
-    } catch {
-      // ignore
+    // 5. Pre-warm n8n Cloud engine ONLY when external n8n orchestration is explicitly enabled
+    if (process.env.ENABLE_EXTERNAL_N8N === 'true') {
+      let rawN8nBase = (process.env.N8N_BASE_URL || 'https://axiarahub3.app.n8n.cloud').trim().replace(/\/+$/, '');
+      if (rawN8nBase.includes('sahilcompany.app.n8n.cloud') || rawN8nBase === 'https://axiaracompany.app.n8n.cloud' || rawN8nBase === 'https://axiaracompany2.app.n8n.cloud' || rawN8nBase === 'https://axiaracompany3.app.n8n.cloud') {
+        rawN8nBase = 'https://axiarahub3.app.n8n.cloud';
+      }
+      let n8nBase = rawN8nBase;
+      try {
+        n8nBase = new URL(rawN8nBase.startsWith('http') ? rawN8nBase : `https://${rawN8nBase}`).origin;
+      } catch {}
+      try {
+        fetch(n8nBase, { signal: AbortSignal.timeout(4000) }).catch(() => {});
+      } catch {
+        // ignore
+      }
     }
 
     // 6. Concurrent Chunk Dispatching (Handles 100+ users safely without Vercel timeouts)

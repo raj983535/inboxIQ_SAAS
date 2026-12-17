@@ -76,6 +76,7 @@ export async function POST(req) {
       .maybeSingle();
 
     // 5. Calculate User's Local Date
+    const today = new Date().toISOString().split('T')[0];
     let targetDate = today;
     if (settings?.timezone) {
       try {
@@ -139,9 +140,10 @@ export async function POST(req) {
         timezone: settings?.timezone || 'Asia/Kolkata',
         gmailConnections,
         driveConnection: driveConn,
-        reportDate: today,
+        reportDate: targetDate,
         executionId: executionId,
         correlationId: correlationId,
+        forceNative: process.env.ENABLE_EXTERNAL_N8N !== 'true',
       });
     } catch (n8nErr) {
       console.warn('n8n external dispatch notice (instance may be offline in dev):', n8nErr.message);
