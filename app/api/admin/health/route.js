@@ -32,8 +32,11 @@ export async function GET() {
     // 5. Token Encryption Key check
     const encryptionStatus = process.env.TOKEN_ENCRYPTION_KEY ? 'Healthy' : 'Not configured';
 
-    // 6. n8n Automation Engine check
-    const n8nStatus = process.env.N8N_BASE_URL && process.env.N8N_WEBHOOK_SECRET ? 'Configured' : 'Not configured';
+    // 6. Intelligence Engine & External n8n check
+    const isExternalN8n = process.env.ENABLE_EXTERNAL_N8N === 'true';
+    const n8nStatus = isExternalN8n
+      ? (process.env.N8N_BASE_URL && process.env.N8N_WEBHOOK_SECRET ? 'Configured' : 'Not configured')
+      : 'Standby (Native Engine Active)';
 
     return NextResponse.json({
       success: true,
@@ -44,7 +47,7 @@ export async function GET() {
         google_oauth: { name: 'Google OAuth & Gmail API', status: googleStatus, note: 'AES-256-GCM encrypted tokens' },
         razorpay: { name: 'Razorpay Billing Gateway', status: razorpayStatus, note: '₹499/mo subscription webhook' },
         encryption: { name: 'AES-256-GCM Token Encryption', status: encryptionStatus, note: 'Hardware-backed crypto' },
-        n8n: { name: 'n8n Automation Engine', status: n8nStatus, note: 'External processing boundary' },
+        n8n: { name: 'Intelligence Engine', status: n8nStatus, note: isExternalN8n ? 'External n8n active' : 'Built-in Native Engine (n8n decoupled)' },
       },
     });
   } catch (error) {

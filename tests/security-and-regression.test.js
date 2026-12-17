@@ -261,12 +261,16 @@ runTest('Config: getServerConfigHealth correctly inspects categorized variables'
 
 runTest('Config: placeholder-like secrets are reported as unusable', () => {
   const previous = process.env.N8N_WEBHOOK_SECRET;
+  const prevEnable = process.env.ENABLE_EXTERNAL_N8N;
+  process.env.ENABLE_EXTERNAL_N8N = 'true';
   process.env.N8N_WEBHOOK_SECRET = 'replace-with-a-unique-32-byte-secret';
   const { getServerConfigHealth } = require('../lib/config/server');
   const health = getServerConfigHealth();
   assert.ok(health.categories.AUTOMATION.missing.includes('N8N_WEBHOOK_SECRET'));
   if (previous) process.env.N8N_WEBHOOK_SECRET = previous;
   else delete process.env.N8N_WEBHOOK_SECRET;
+  if (prevEnable !== undefined) process.env.ENABLE_EXTERNAL_N8N = prevEnable;
+  else delete process.env.ENABLE_EXTERNAL_N8N;
 });
 
 // TEST 12: Email Failure Semantics: Fail closed when SMTP transport is unconfigured in production
@@ -385,6 +389,32 @@ runTest('Dynamic Intelligence: Profession profile resolver adapts AI personas, k
   assert.strictEqual(customProf.label, 'Civil Architect');
   assert.ok(customProf.roleTitle.includes('Civil Architect'));
   assert.ok(customProf.importantKeywords.includes('client'));
+});
+
+// TEST 17: Native-only decoupling (no external n8n dependency required when ENABLE_EXTERNAL_N8N is not 'true')
+runTest('Architecture: Server config AUTOMATION does not require N8N_* when external n8n is disabled', () => {
+  const prevEnable = process.env.ENABLE_EXTERNAL_N8N;
+  const prevBase = process.env.N8N_BASE_URL;
+  const prevSecret = process.env.N8N_WEBHOOK_SECRET;
+  const prevInternal = process.env.INTERNAL_API_SECRET;
+
+  delete process.env.ENABLE_EXTERNAL_N8N;
+  delete process.env.N8N_BASE_URL;
+  delete process.env.N8N_WEBHOOK_SECRET;
+  process.env.INTERNAL_API_SECRET = 'valid-internal-secret-value-for-test';
+
+  const { getServerConfigHealth } = require('../lib/config/server');
+  const health = getServerConfigHealth();
+  assert.strictEqual(health.categories.AUTOMATION.status, 'healthy', 'AUTOMATION should be healthy without N8N_* when external n8n is disabled');
+
+  process.env.ENABLE_EXTERNAL_N8N = 'true';
+  const healthWithN8n = getServerConfigHealth();
+  assert.strictEqual(healthWithN8n.categories.AUTOMATION.status, 'degraded', 'AUTOMATION should require N8N_* only when ENABLE_EXTERNAL_N8N=true');
+
+  if (prevEnable !== undefined) process.env.ENABLE_EXTERNAL_N8N = prevEnable; else delete process.env.ENABLE_EXTERNAL_N8N;
+  if (prevBase !== undefined) process.env.N8N_BASE_URL = prevBase; else delete process.env.N8N_BASE_URL;
+  if (prevSecret !== undefined) process.env.N8N_WEBHOOK_SECRET = prevSecret; else delete process.env.N8N_WEBHOOK_SECRET;
+  if (prevInternal !== undefined) process.env.INTERNAL_API_SECRET = prevInternal; else delete process.env.INTERNAL_API_SECRET;
 });
 
 console.log(`\n=============================================`);
